@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Daily Log</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+
+        body {
+            background: #0D1117;
+            color: #E6EDF3;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            position: relative;
+            overscroll-behavior-y: contain;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0D1117;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 1s ease-in-out;
+            opacity: 1;
+        }
+
+        #splash-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loader {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #30363D;
+            border-top-color: #58A6FF;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .background-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+            z-index: 0;
+        }
+
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(13, 17, 23, 0.5) 50%, rgba(13, 17, 23, 0.1) 50%);
+            background-size: 100% 4px;
+            animation: scanline-anim 8s infinite linear;
+            pointer-events: none;
+            z-index: 10;
+            opacity: 0.1;
+        }
+
+        @keyframes scanline-anim {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 100%; }
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            justify-content: space-between;
+            position: relative;
+            z-index: 20;
+        }
+
+        main {
+            flex-grow: 1;
+            padding-bottom: 7rem;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+
+        .card {
+            background-color: rgba(22, 27, 34, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.4), 0 3px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .form-input, .form-textarea, .file-input, .date-input {
+            background-color: #161B22;
+            border: 1px solid #30363D;
+            color: #E6EDF3;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus, .form-textarea:focus, .date-input:focus {
+            outline: none;
+            border-color: #58A6FF;
+            box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.3);
+        }
+        
+        .file-input {
+            cursor: pointer;
+            @apply file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-violet-50 file:text-violet-700 hover:file:bg-violet-100;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #58A6FF, #347DC3);
+            color: #0D1117;
+            font-weight: bold;
+            border-radius: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(90deg, #347DC3, #58A6FF);
+            box-shadow: 0 0 10px rgba(88, 166, 255, 0.5);
+        }
+
+        .progress-bar {
+            height: 10px;
+            border-radius: 9999px;
+            background-color: #30363D;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: #58A6FF;
+            transition: width 0.5s ease-in-out;
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 0 0 rgba(88, 166, 255, 0.7); }
+            50% { box-shadow: 0 0 15px 5px rgba(88, 166, 255, 0.7); }
+            100% { box-shadow: 0 0 0 0 rgba(88, 166, 255, 0.7); }
+        }
+
+        .animated-btn {
+            animation: pulse-glow 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: rgba(22, 27, 34, 0.9);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid #30363D;
+            display: flex;
+            justify-content: space-around;
+            padding: 0.5rem 0;
+            z-index: 50;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            padding: 0.75rem 0;
+            color: #8B949E;
+            transition: color 0.2s;
+        }
+
+        .nav-item.active {
+            color: #58A6FF;
+            font-weight: bold;
+        }
+        
+        .edit-btn {
+            background-color: #347DC3;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            transition: background-color 0.2s;
+        }
+        
+        .edit-btn:hover {
+            background-color: #58A6FF;
+        }
+    </style>
+</head>
+<body>
+    <div id="splash-screen">
+        <div class="loader"></div>
+        <p class="mt-4 text-gray-400">SYNCING...</p>
+    </div>
+
+    <div class="background-grid"></div>
+    <div class="scanline"></div>
+
+    <div class="app-container">
+        <header class="text-center mt-8 px-4">
+            <h1 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-600 tracking-wider font-['Orbitron']">
+                Karan's Log
+            </h1>
+            <p class="text-sm text-gray-400 mt-2">[DAILY SYNC: ONLINE]</p>
+        </header>
+
+        <main class="container mx-auto mt-8">
+            <section id="input-section" class="card page-section">
+                <h2 class="text-2xl font-semibold mb-4 text-cyan-300">
+                    <span class="text-sm text-gray-400">INPUT: </span>DAILY COMPILATION
+                </h2>
+                <form id="log-form" class="space-y-4">
+                    <input type="hidden" id="task-id">
+                    <div>
+                        <label for="task" class="block text-sm font-medium mb-1 text-gray-400">TASK IDENTIFIER</label>
+                        <input type="text" id="task" class="form-input w-full" placeholder="Don't give up yet" required>
+                    </div>
+                    <div>
+                        <label for="description" class="block text-sm font-medium mb-1 text-gray-400">DESCRIPTION</label>
+                        <textarea id="description" class="form-textarea w-full" rows="4" placeholder="Briefly describe what was accomplished..." required></textarea>
+                    </div>
+                    <div>
+                        <label for="image" class="block text-sm font-medium mb-1 text-gray-400">ATTACH VISUAL DATA</label>
+                        <input type="file" id="image" accept="image/*" class="form-input file-input w-full"/>
+                    </div>
+                    <div>
+                        <label for="progress" class="block text-sm font-medium mb-1 text-gray-400">WORK PROGRESS (%)</label>
+                        <input type="range" id="progress" min="0" max="100" value="50" class="w-full h-2 rounded-lg appearance-none cursor-pointer bg-gray-700" oninput="this.nextElementSibling.value = this.value + '%'">
+                        <output class="text-gray-400 block text-right mt-1" for="progress">50%</output>
+                    </div>
+                    <button type="submit" class="btn-primary w-full animated-btn">SUBMIT & SYNC</button>
+                </form>
+            </section>
+            
+            <section id="summary-section" class="card page-section hidden">
+                <h2 class="text-2xl font-semibold mb-4 text-cyan-300">
+                    <span class="text-sm text-gray-400">STATUS: </span>DAILY SUMMARY
+                </h2>
+                <div class="space-y-4">
+                    <div>
+                        <p class="text-sm text-gray-400">TOTAL WORK ACHIEVED</p>
+                        <div class="flex items-center space-x-2 mt-1">
+                            <div class="progress-bar flex-grow">
+                                <div id="total-progress-fill" class="progress-fill" style="width: 0%;"></div>
+                            </div>
+                            <span id="total-progress-value" class="text-xl font-bold text-cyan-300 w-12 text-right">0%</span>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-400">LOG ENTRIES TODAY</p>
+                        <p id="entry-count" class="text-3xl font-bold text-blue-500 mt-1">0</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="log-section" class="card page-section hidden">
+                <h2 class="text-2xl font-semibold mb-4 text-cyan-300">
+                    <span class="text-sm text-gray-400">LOG: </span>TRANSMISSIONS
+                </h2>
+                <div id="log-list" class="space-y-4">
+                    </div>
+            </section>
+
+            <section id="history-section" class="card page-section hidden">
+                <h2 class="text-2xl font-semibold mb-4 text-cyan-300">
+                    <span class="text-sm text-gray-400">ARCHIVE: </span>HISTORICAL DATA
+                </h2>
+                <div class="flex items-center space-x-2 mb-4">
+                    <label for="date-picker" class="text-gray-400 text-sm">SELECT DATE:</label>
+                    <input type="date" id="date-picker" class="date-input flex-grow">
+                </div>
+                <div id="history-log-list" class="space-y-4">
+                    <p class="text-gray-500 text-center">Select a date to view past logs.</p>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="#input-section" class="nav-item active" data-section="input-section">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-edit"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            <span class="text-xs mt-1">LOG</span>
+        </a>
+        <a href="#summary-section" class="nav-item" data-section="summary-section">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bar-chart-2"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>
+            <span class="text-xs mt-1">STATUS</span>
+        </a>
+        <a href="#log-section" class="nav-item" data-section="log-section">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-checks"><path d="m3 16 2 2 4-4"/><path d="m3 12 2 2 4-4"/><path d="M11 6h9"/><path d="M11 12h9"/><path d="M11 18h9"/></svg>
+            <span class="text-xs mt-1">ARCHIVE</span>
+        </a>
+        <a href="#history-section" class="nav-item" data-section="history-section">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-history"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3.05 8"/><path d="M12 7v5l4 2"/></svg>
+            <span class="text-xs mt-1">HISTORY</span>
+        </a>
+    </nav>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const logForm = document.getElementById('log-form');
+            const logList = document.getElementById('log-list');
+            const totalProgressFill = document.getElementById('total-progress-fill');
+            const totalProgressValue = document.getElementById('total-progress-value');
+            const entryCountDisplay = document.getElementById('entry-count');
+            const navItems = document.querySelectorAll('.nav-item');
+            const splashScreen = document.getElementById('splash-screen');
+            const datePicker = document.getElementById('date-picker');
+            const historyLogList = document.getElementById('history-log-list');
+
+            const DB_NAME = 'DailyLogDB';
+            const DB_VERSION = 3; // Version needs to be incremented for new index
+            const STORE_NAME = 'logEntries';
+            let db;
+            let currentTaskId = null;
+
+            function initDb() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open(DB_NAME, DB_VERSION);
+                    request.onerror = (event) => {
+                        console.error('IndexedDB error:', event.target.errorCode);
+                        reject(event.target.error);
+                    };
+                    request.onsuccess = (event) => {
+                        db = event.target.result;
+                        resolve();
+                    };
+                    request.onupgradeneeded = (event) => {
+                        db = event.target.result;
+                        if (!db.objectStoreNames.contains(STORE_NAME)) {
+                            const os = db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+                            // Create a new index on the 'date' field
+                            os.createIndex('date', 'date', { unique: false });
+                        }
+                    };
+                });
+            }
+
+            async function renderEntries(listElement, entries) {
+                listElement.innerHTML = '';
+                if (entries.length === 0) {
+                    listElement.innerHTML = '<p class="text-gray-500 text-center">No transmissions logged.</p>';
+                } else {
+                    entries.forEach(entry => {
+                        const logCard = document.createElement('div');
+                        logCard.className = 'card bg-gray-800 border-gray-700 p-4 transition transform duration-200 hover:scale-[1.02]';
+                        logCard.innerHTML = `
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-xl font-semibold text-cyan-300">${entry.task}</h3>
+                                <span class="text-sm text-gray-400">${entry.timestamp}</span>
+                            </div>
+                            <p class="text-gray-300 mb-2">${entry.description}</p>
+                            ${entry.image ? `<img src="${entry.image}" class="mt-2 rounded-lg max-h-48 w-full object-cover" alt="Task image" />` : ''}
+                            <div class="flex items-center justify-between space-x-2 mt-4">
+                                <div class="flex items-center flex-grow space-x-2">
+                                    <div class="progress-bar flex-grow">
+                                        <div class="progress-fill" style="width: ${entry.progress}%;"></div>
+                                    </div>
+                                    <span class="text-sm text-cyan-400">${entry.progress}%</span>
+                                </div>
+                                ${parseInt(entry.progress) < 100 ? `<button class="edit-btn" data-id="${entry.id}">Edit</button>` : ''}
+                            </div>
+                        `;
+                        listElement.appendChild(logCard);
+                    });
+                    
+                    document.querySelectorAll('.edit-btn').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            const taskId = parseInt(e.target.dataset.id);
+                            editTask(taskId);
+                        });
+                    });
+                }
+            }
+
+            async function loadLogsForDate(date) {
+                const transaction = db.transaction([STORE_NAME], 'readonly');
+                const store = transaction.objectStore(STORE_NAME);
+                const index = store.index('date');
+                const range = IDBKeyRange.only(date);
+                const request = index.getAll(range);
+
+                request.onsuccess = (event) => {
+                    renderEntries(historyLogList, event.target.result.reverse());
+                };
+                request.onerror = (event) => {
+                    console.error('Error fetching logs by date:', event.target.error);
+                };
+            }
+
+            async function loadTodayEntries() {
+                const today = new Date().toISOString().slice(0, 10);
+                const transaction = db.transaction([STORE_NAME], 'readonly');
+                const store = transaction.objectStore(STORE_NAME);
+                const index = store.index('date');
+                const range = IDBKeyRange.only(today);
+                const request = index.getAll(range);
+            
+                request.onsuccess = (event) => {
+                    const entries = event.target.result.reverse();
+                    renderEntries(logList, entries);
+                    updateTotalProgress(entries);
+                };
+                request.onerror = (event) => {
+                    console.error('Error fetching today\'s entries:', event.target.error);
+                };
+            }
+
+            function updateTotalProgress(entries) {
+                if (entries.length > 0) {
+                    const totalProgress = entries.reduce((sum, entry) => sum + parseInt(entry.progress), 0) / entries.length;
+                    totalProgressFill.style.width = `${totalProgress.toFixed(0)}%`;
+                    totalProgressValue.textContent = `${totalProgress.toFixed(0)}%`;
+                } else {
+                    totalProgressFill.style.width = '0%';
+                    totalProgressValue.textContent = '0%';
+                }
+                entryCountDisplay.textContent = entries.length;
+            }
+
+            async function editTask(id) {
+                const transaction = db.transaction([STORE_NAME], 'readonly');
+                const objectStore = transaction.objectStore(STORE_NAME);
+                const request = objectStore.get(id);
+
+                request.onsuccess = (event) => {
+                    const entry = event.target.result;
+                    if (entry) {
+                        document.getElementById('task').value = entry.task;
+                        document.getElementById('description').value = entry.description;
+                        document.getElementById('progress').value = entry.progress;
+                        document.querySelector('#progress + output').value = entry.progress + '%';
+                        document.getElementById('task-id').value = entry.id;
+                        showSection('input-section');
+                        document.getElementById('task').focus();
+                    }
+                };
+            }
+
+            logForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const taskId = document.getElementById('task-id').value;
+                const task = document.getElementById('task').value;
+                const description = document.getElementById('description').value;
+                const progress = document.getElementById('progress').value;
+                const imageFile = document.getElementById('image').files[0];
+                let imageBase64 = null;
+                const today = new Date().toISOString().slice(0, 10);
+
+                if (imageFile) {
+                    imageBase64 = await new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onloadend = () => resolve(reader.result);
+                        reader.readAsDataURL(imageFile);
+                    });
+                }
+
+                if (task && description) {
+                    const newEntry = {
+                        task,
+                        description,
+                        progress,
+                        image: imageBase64,
+                        timestamp: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
+                        date: today
+                    };
+
+                    const transaction = db.transaction([STORE_NAME], 'readwrite');
+                    const objectStore = transaction.objectStore(STORE_NAME);
+
+                    if (taskId) {
+                        newEntry.id = parseInt(taskId);
+                        const request = objectStore.put(newEntry);
+                        request.onsuccess = () => {
+                            logForm.reset();
+                            document.getElementById('progress').value = 50;
+                            document.querySelector('#progress + output').value = "50%";
+                            document.getElementById('task-id').value = '';
+                            loadTodayEntries();
+                            showSection('log-section');
+                        };
+                    } else {
+                        const request = objectStore.add(newEntry);
+                        request.onsuccess = () => {
+                            logForm.reset();
+                            document.getElementById('progress').value = 50;
+                            document.querySelector('#progress + output').value = "50%";
+                            loadTodayEntries();
+                            showSection('log-section');
+                        };
+                    }
+                    transaction.oncomplete = () => console.log('Transaction completed.');
+                    transaction.onerror = (event) => console.error('Transaction error:', event.target.errorCode);
+                }
+            });
+
+            function showSection(sectionId) {
+                const sections = document.querySelectorAll('.page-section');
+                sections.forEach(section => {
+                    if (section.id === sectionId) {
+                        section.classList.remove('hidden');
+                    } else {
+                        section.classList.add('hidden');
+                    }
+                });
+                
+                navItems.forEach(item => {
+                    item.classList.remove('active');
+                    if (item.getAttribute('data-section') === sectionId) {
+                        item.classList.add('active');
+                    }
+                });
+            }
+
+            navItems.forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const sectionId = item.getAttribute('data-section');
+                    showSection(sectionId);
+                    if (sectionId === 'log-section') {
+                         loadTodayEntries();
+                    }
+                });
+            });
+
+            // Event listener for the new date picker
+            datePicker.addEventListener('change', (e) => {
+                loadLogsForDate(e.target.value);
+            });
+            
+            initDb()
+                .then(() => {
+                    loadTodayEntries();
+                    splashScreen.classList.add('hidden');
+                })
+                .catch(error => {
+                    console.error('Failed to initialize database:', error);
+                });
+        });
+    </script>
+</body>
+</html>
